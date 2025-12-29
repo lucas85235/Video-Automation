@@ -26,8 +26,3 @@ celery_app.conf.update(
     result_expires=86400,  # Results expire after 24 hours
 )
 
-celery_app.conf.task_routes = {
-    "src.workers.tasks.generate_script": {"queue": "ai"},
-    "src.workers.tasks.generate_images": {"queue": "ai"},
-    "src.workers.tasks.render_video": {"queue": "render"},
-}

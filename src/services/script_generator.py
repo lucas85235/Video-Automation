@@ -1,4 +1,4 @@
-"""Script generation service using OpenAI GPT-4."""
+"""Script generation service using OpenAI or OpenRouter."""
 
 import json
 from typing import Optional
@@ -44,12 +44,33 @@ IMPORTANTE:
 
 
 class ScriptGenerator:
-    """Generates video scripts using OpenAI GPT-4."""
+    """Generates video scripts using OpenAI or OpenRouter."""
 
     def __init__(self):
         settings = get_settings()
-        self.client = OpenAI(api_key=settings.openai_api_key)
-        self.model = "gpt-4o"
+        
+        api_key = settings.get_llm_api_key()
+        base_url = settings.get_llm_base_url()
+        
+        if not api_key:
+            raise ValueError(
+                f"No API key configured for provider '{settings.llm_provider}'. "
+                f"Set {'OPENROUTER_API_KEY' if settings.llm_provider == 'openrouter' else 'OPENAI_API_KEY'} in .env"
+            )
+        
+        client_kwargs = {"api_key": api_key}
+        if base_url:
+            client_kwargs["base_url"] = base_url
+        
+        self.client = OpenAI(**client_kwargs)
+        self.model = settings.llm_model
+        self.provider = settings.llm_provider
+        
+        # OpenRouter requires model prefix
+        if self.provider == "openrouter" and "/" not in self.model:
+            self.model = f"openai/{self.model}"
+        
+        Logger.info(f"ScriptGenerator using {self.provider} with model {self.model}")
 
     def generate(
         self,
@@ -78,21 +99,33 @@ Duração alvo: {target_duration} segundos
             user_message += f"Estilo desejado: {style}\n"
 
         try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
+            # OpenRouter doesn't support response_format
+            create_kwargs = {
+                "model": self.model,
+                "messages": [
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": user_message},
                 ],
-                temperature=0.8,
-                max_tokens=2000,
-                response_format={"type": "json_object"},
-            )
+                "temperature": 0.8,
+                "max_tokens": 2000,
+            }
+            
+            # Only add response_format for OpenAI
+            if self.provider == "openai":
+                create_kwargs["response_format"] = {"type": "json_object"}
+            
+            response = self.client.chat.completions.create(**create_kwargs)
 
             content = response.choices[0].message.content
-            Logger.debug(f"Raw GPT response: {content}")
+            Logger.debug(f"Raw LLM response: {content}")
 
-            data = json.loads(content)
+            # Extract JSON from response (handle markdown code blocks)
+            if "```json" in content:
+                content = content.split("```json")[1].split("```")[0]
+            elif "```" in content:
+                content = content.split("```")[1].split("```")[0]
+            
+            data = json.loads(content.strip())
 
             scenes = [
                 Scene(
@@ -118,10 +151,11 @@ Duração alvo: {target_duration} segundos
             return script
 
         except json.JSONDecodeError as e:
-            Logger.error(f"Failed to parse GPT response as JSON: {e}")
-            raise ValueError("Invalid JSON response from GPT") from e
+            Logger.error(f"Failed to parse LLM response as JSON: {e}")
+            Logger.error(f"Raw content: {content}")
+            raise ValueError("Invalid JSON response from LLM") from e
         except KeyError as e:
-            Logger.error(f"Missing required field in GPT response: {e}")
+            Logger.error(f"Missing required field in LLM response: {e}")
             raise ValueError(f"Missing field in response: {e}") from e
         except Exception as e:
             Logger.exception(f"Script generation failed: {e}")

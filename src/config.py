@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -15,8 +16,18 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    # OpenAI
+    # LLM Provider (openai, openrouter)
+    llm_provider: Literal["openai", "openrouter"] = "openai"
+    llm_model: str = "gpt-4o"
+    
+    # OpenAI / OpenRouter
     openai_api_key: str = ""
+    openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+
+    # Image Provider (openai, local)
+    image_provider: Literal["openai", "local"] = "openai"
+    local_sd_url: str = "http://localhost:7860"  # Stable Diffusion WebUI API
 
     # Redis
     redis_url: str = "redis://localhost:6379/0"
@@ -42,6 +53,18 @@ class Settings(BaseSettings):
         super().__init__(**kwargs)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.assets_dir.mkdir(parents=True, exist_ok=True)
+
+    def get_llm_api_key(self) -> str:
+        """Get the API key for the configured LLM provider."""
+        if self.llm_provider == "openrouter":
+            return self.openrouter_api_key
+        return self.openai_api_key
+
+    def get_llm_base_url(self) -> str | None:
+        """Get the base URL for the configured LLM provider."""
+        if self.llm_provider == "openrouter":
+            return self.openrouter_base_url
+        return None  # OpenAI uses default
 
 
 @lru_cache
