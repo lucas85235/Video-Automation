@@ -68,13 +68,16 @@ def generate_script(self, project_id: str, prompt: str, target_duration: int = 3
 
 
 @shared_task(bind=True, name="src.workers.tasks.generate_images")
-def generate_images(self, project_id: str, script_data: dict) -> dict:
+def generate_images(self, script_data: dict, project_id: str) -> dict:
     """
     Generate images for all scenes in a script.
 
+    Note: In a Celery chain, the result of the previous task is passed as the
+    FIRST argument, so script_data comes before project_id.
+
     Args:
+        script_data: Serialized Script object (from previous task)
         project_id: Project UUID as string
-        script_data: Serialized Script object
 
     Returns:
         Updated Script with image paths
@@ -118,13 +121,16 @@ def generate_images(self, project_id: str, script_data: dict) -> dict:
 
 
 @shared_task(bind=True, name="src.workers.tasks.render_video")
-def render_video(self, project_id: str, script_data: dict) -> str:
+def render_video(self, script_data: dict, project_id: str) -> str:
     """
     Render the final video from a script with images.
 
+    Note: In a Celery chain, the result of the previous task is passed as the
+    FIRST argument, so script_data comes before project_id.
+
     Args:
+        script_data: Serialized Script with image paths (from previous task)
         project_id: Project UUID as string
-        script_data: Serialized Script with image paths
 
     Returns:
         Path to the rendered video file

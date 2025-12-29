@@ -28,11 +28,17 @@ def run_full_pipeline(project: VideoProject, target_duration: int = 30) -> str:
 
     save_project(project)
 
+    project_id = str(project.id)
+
     # Chain: script -> images -> render
+    # Note: In a chain, the result of each task is passed as the FIRST argument 
+    # to the next task. We use .si() for immutable signature where needed.
     pipeline = chain(
-        generate_script.s(str(project.id), project.prompt, target_duration),
-        generate_images.s(str(project.id)),
-        render_video.s(str(project.id)),
+        generate_script.s(project_id, project.prompt, target_duration),
+        # generate_images receives (script_data, project_id) - script_data from previous task
+        generate_images.s(project_id),
+        # render_video receives (images_data, project_id) - images_data from previous task
+        render_video.s(project_id),
     )
 
     result = pipeline.apply_async()
@@ -62,11 +68,11 @@ def run_pipeline_sync(project: VideoProject, target_duration: int = 30) -> str:
 
     project.update_status(ProjectStatus.GENERATING_IMAGES, 30.0)
     save_project(project)
-    script_with_images = generate_images(str(project.id), script_data)
+    script_with_images = generate_images(script_data, str(project.id))
 
     project.update_status(ProjectStatus.RENDERING, 75.0)
     save_project(project)
-    output_path = render_video(str(project.id), script_with_images)
+    output_path = render_video(script_with_images, str(project.id))
 
     Logger.info(f"Pipeline completed: {output_path}")
     return output_path
