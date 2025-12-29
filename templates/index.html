@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Automation - Gerador de Shorts</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --accent: #e94560;
+            --accent-hover: #ff6b6b;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --success: #4ade80;
+            --border-radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, var(--accent), #ff6b6b, #feca57);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--border-radius);
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-primary);
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        textarea::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+        }
+
+        .duration-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            padding: 16px 32px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #ff6b6b);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .progress-container {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .progress-container.visible {
+            display: block;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            border-radius: 4px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+
+        .status-text {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+        }
+
+        .result-container {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .result-container.visible {
+            display: block;
+        }
+
+        .result-container.success {
+            border: 2px solid var(--success);
+        }
+
+        .result-container.error {
+            border: 2px solid var(--accent);
+        }
+
+        .download-btn {
+            background: var(--success);
+            color: var(--bg-primary);
+            text-decoration: none;
+            display: inline-block;
+            padding: 15px 30px;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            margin-top: 15px;
+        }
+
+        .projects-list {
+            margin-top: 30px;
+        }
+
+        .project-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .project-prompt {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .project-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .status-pending { background: rgba(255, 255, 255, 0.1); }
+        .status-generating_script,
+        .status-generating_images,
+        .status-rendering { background: rgba(233, 69, 96, 0.3); color: var(--accent); }
+        .status-completed { background: rgba(74, 222, 128, 0.3); color: var(--success); }
+        .status-failed { background: rgba(255, 0, 0, 0.3); color: #ff6b6b; }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.8rem; }
+            .container { padding: 20px 15px; }
+            .card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎬 Video Automation</h1>
+            <p>Crie vídeos virais para YouTube Shorts e TikTok com IA</p>
+        </header>
+
+        <div class="card">
+            <form id="videoForm">
+                <div class="form-group">
+                    <label for="prompt">💡 Tema do Vídeo</label>
+                    <textarea 
+                        id="prompt" 
+                        placeholder="Ex: 5 curiosidades incríveis sobre o espaço que vão explodir sua mente"
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>⏱️ Duração do Vídeo</label>
+                    <div class="slider-container">
+                        <input type="range" id="duration" min="15" max="60" value="30">
+                        <span class="duration-value" id="durationValue">30s</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="submitBtn">
+                    <span>🚀 Gerar Vídeo</span>
+                </button>
+
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="status-text">
+                        <span id="statusText">Iniciando...</span>
+                        <span id="progressText">0%</span>
+                    </div>
+                </div>
+            </form>
+
+            <div class="result-container" id="resultContainer">
+                <h3 id="resultTitle">Vídeo Gerado com Sucesso! 🎉</h3>
+                <p id="resultMessage"></p>
+                <a href="#" class="download-btn" id="downloadBtn">⬇️ Baixar Vídeo</a>
+            </div>
+        </div>
+
+        <div class="card projects-list" id="projectsList">
+            <h3 style="margin-bottom: 20px;">📋 Projetos Recentes</h3>
+            <div id="projectsContainer">
+                <p style="color: var(--text-secondary);">Nenhum projeto ainda...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let currentProjectId = null;
+        let pollInterval = null;
+
+        const elements = {
+            form: document.getElementById('videoForm'),
+            prompt: document.getElementById('prompt'),
+            duration: document.getElementById('duration'),
+            durationValue: document.getElementById('durationValue'),
+            submitBtn: document.getElementById('submitBtn'),
+            progressContainer: document.getElementById('progressContainer'),
+            progressFill: document.getElementById('progressFill'),
+            statusText: document.getElementById('statusText'),
+            progressText: document.getElementById('progressText'),
+            resultContainer: document.getElementById('resultContainer'),
+            resultTitle: document.getElementById('resultTitle'),
+            resultMessage: document.getElementById('resultMessage'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            projectsContainer: document.getElementById('projectsContainer'),
+        };
+
+        elements.duration.addEventListener('input', (e) => {
+            elements.durationValue.textContent = `${e.target.value}s`;
+        });
+
+        elements.form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await startVideoGeneration();
+        });
+
+        async function startVideoGeneration() {
+            const prompt = elements.prompt.value.trim();
+            const duration = parseInt(elements.duration.value);
+
+            if (!prompt) return;
+
+            elements.submitBtn.disabled = true;
+            elements.submitBtn.innerHTML = '<span class="spinner"></span> Criando...';
+            elements.progressContainer.classList.add('visible');
+            elements.resultContainer.classList.remove('visible', 'success', 'error');
+
+            try {
+                const createRes = await fetch(`${API_BASE}/projects`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt, target_duration: duration }),
+                });
+
+                if (!createRes.ok) throw new Error('Falha ao criar projeto');
+
+                const project = await createRes.json();
+                currentProjectId = project.id;
+
+                const startRes = await fetch(`${API_BASE}/projects/${project.id}/generate`, {
+                    method: 'POST',
+                });
+
+                if (!startRes.ok) throw new Error('Falha ao iniciar geração');
+
+                startPolling(project.id);
+
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        function startPolling(projectId) {
+            pollInterval = setInterval(async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/projects/${projectId}`);
+                    const project = await res.json();
+
+                    updateProgress(project);
+
+                    if (project.status === 'completed') {
+                        clearInterval(pollInterval);
+                        showSuccess(projectId);
+                    } else if (project.status === 'failed') {
+                        clearInterval(pollInterval);
+                        showError(project.error_message || 'Erro desconhecido');
+                    }
+                } catch (error) {
+                    console.error('Polling error:', error);
+                }
+            }, 2000);
+        }
+
+        function updateProgress(project) {
+            elements.progressFill.style.width = `${project.progress}%`;
+            elements.progressText.textContent = `${Math.round(project.progress)}%`;
+
+            const statusMessages = {
+                'pending': 'Aguardando...',
+                'generating_script': '📝 Gerando roteiro...',
+                'generating_images': '🎨 Criando imagens...',
+                'generating_audio': '🔊 Gerando áudio...',
+                'rendering': '🎬 Renderizando vídeo...',
+                'completed': '✅ Concluído!',
+                'failed': '❌ Erro',
+            };
+
+            elements.statusText.textContent = statusMessages[project.status] || project.status;
+        }
+
+        function showSuccess(projectId) {
+            elements.submitBtn.disabled = false;
+            elements.submitBtn.innerHTML = '<span>🚀 Gerar Vídeo</span>';
+            elements.progressContainer.classList.remove('visible');
+
+            elements.resultContainer.classList.add('visible', 'success');
+            elements.resultTitle.textContent = 'Vídeo Gerado com Sucesso! 🎉';
+            elements.resultMessage.textContent = 'Seu vídeo está pronto para download.';
+            elements.downloadBtn.href = `${API_BASE}/projects/${projectId}/download`;
+            elements.downloadBtn.style.display = 'inline-block';
+
+            loadProjects();
+        }
+
+        function showError(message) {
+            elements.submitBtn.disabled = false;
+            elements.submitBtn.innerHTML = '<span>🚀 Gerar Vídeo</span>';
+            elements.progressContainer.classList.remove('visible');
+
+            elements.resultContainer.classList.add('visible', 'error');
+            elements.resultTitle.textContent = 'Erro na Geração ❌';
+            elements.resultMessage.textContent = message;
+            elements.downloadBtn.style.display = 'none';
+        }
+
+        async function loadProjects() {
+            try {
+                const res = await fetch(`${API_BASE}/projects`);
+                const projects = await res.json();
+
+                if (projects.length === 0) {
+                    elements.projectsContainer.innerHTML = '<p style="color: var(--text-secondary);">Nenhum projeto ainda...</p>';
+                    return;
+                }
+
+                elements.projectsContainer.innerHTML = projects.map(p => `
+                    <div class="project-item">
+                        <span class="project-prompt">${p.prompt}</span>
+                        <span class="project-status status-${p.status}">${p.status}</span>
+                        ${p.status === 'completed' ? `<a href="${API_BASE}/projects/${p.id}/download" class="download-btn" style="padding: 5px 10px; margin: 0 0 0 10px;">⬇️</a>` : ''}
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Failed to load projects:', error);
+            }
+        }
+
+        loadProjects();
+    </script>
+</body>
+</html>
