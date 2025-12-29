@@ -24,8 +24,10 @@ def create_app() -> FastAPI:
 
     app.include_router(api_router)
 
-    static_dir = Path(__file__).parent.parent / "static"
-    templates_dir = Path(__file__).parent.parent / "templates"
+    # Get project root directory (go up from src/api/app.py to project root)
+    project_root = Path(__file__).parent.parent.parent
+    static_dir = project_root / "static"
+    templates_dir = project_root / "templates"
 
     static_dir.mkdir(exist_ok=True)
     templates_dir.mkdir(exist_ok=True)
