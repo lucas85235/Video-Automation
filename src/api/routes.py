@@ -139,3 +139,56 @@ async def list_projects() -> list[ProjectResponse]:
         )
         for p in _projects.values()
     ]
+
+
+# ============== Batch Processing Routes ==============
+
+class BatchRequest(BaseModel):
+    """Request to create a batch of video projects."""
+
+    prompts: list[str] = Field(min_length=1, max_length=50)
+    target_duration: int = Field(default=30, ge=15, le=60)
+
+
+class BatchResponse(BaseModel):
+    """Response with batch details."""
+
+    batch_id: str
+    job_count: int
+    project_ids: list[str]
+
+
+@router.post("/batch", response_model=BatchResponse)
+async def create_batch(request: BatchRequest) -> BatchResponse:
+    """Create a batch of video generation jobs."""
+    from src.workers.batch import batch_processor
+
+    Logger.info(f"Creating batch with {len(request.prompts)} prompts")
+
+    batch_id, project_ids = batch_processor.create_batch(
+        request.prompts,
+        request.target_duration,
+    )
+
+    return BatchResponse(
+        batch_id=batch_id,
+        job_count=len(project_ids),
+        project_ids=project_ids,
+    )
+
+
+@router.get("/batch/{batch_id}")
+async def get_batch_status(batch_id: str) -> dict:
+    """Get status of a batch job."""
+    from src.workers.batch import batch_processor
+
+    return batch_processor.get_batch_status(batch_id)
+
+
+@router.get("/batches")
+async def list_batches() -> list[dict]:
+    """List all batches."""
+    from src.workers.batch import batch_processor
+
+    return batch_processor.list_batches()
+
